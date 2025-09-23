@@ -29,7 +29,7 @@ flutter:
 
   # App assets
   assets:
-    - images/dog.png
+    - assets/image.png
 
   # To add custom fonts in the future, uncomment and edit below:
   # fonts:
