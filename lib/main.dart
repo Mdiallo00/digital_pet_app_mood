@@ -15,6 +15,7 @@ class _DigitalPetAppState extends State<DigitalPetApp> {
   String petName = "Your Pet";
   int happinessLevel = 50;
   int hungerLevel = 50;
+  double _energyLevel = 0.5; // Default to medium
 
   final TextEditingController _nameController = TextEditingController();
 
@@ -22,12 +23,14 @@ class _DigitalPetAppState extends State<DigitalPetApp> {
   void initState() {
     super.initState();
     _nameController.text = petName;
+    _updateEnergyLevel(); // Set initial energy
   }
 
   void _playWithPet() {
     setState(() {
       happinessLevel += 10;
       _updateHunger();
+      _updateEnergyLevel();
     });
   }
 
@@ -35,6 +38,7 @@ class _DigitalPetAppState extends State<DigitalPetApp> {
     setState(() {
       hungerLevel -= 10;
       _updateHappiness();
+      _updateEnergyLevel();
     });
   }
 
@@ -47,13 +51,11 @@ class _DigitalPetAppState extends State<DigitalPetApp> {
   }
 
   void _updateHunger() {
-    setState(() {
-      hungerLevel += 5;
-      if (hungerLevel > 100) {
-        hungerLevel = 100;
-        happinessLevel -= 20;
-      }
-    });
+    hungerLevel += 5;
+    if (hungerLevel > 100) {
+      hungerLevel = 100;
+      happinessLevel -= 20;
+    }
   }
 
   Color _moodColor(int happiness, int hunger) {
@@ -68,12 +70,31 @@ class _DigitalPetAppState extends State<DigitalPetApp> {
 
   String _moodEmoji(int happiness, int hunger) {
     if (happiness > 70 && hunger < 40) {
-      return '😊'; // Happy
+      return '😊';
     } else if (happiness >= 30 && hunger <= 70) {
-      return '😐'; // Neutral
+      return '😐';
     } else {
-      return '😢'; // Sad
+      return '😢';
     }
+  }
+
+  void _updateEnergyLevel() {
+    String mood = _moodEmoji(happinessLevel, hungerLevel);
+    setState(() {
+      if (mood == '😊') {
+        _energyLevel = 1.0;
+      } else if (mood == '😐') {
+        _energyLevel = 0.5;
+      } else {
+        _energyLevel = 0.2;
+      }
+    });
+  }
+
+  Color _energyColor() {
+    if (_energyLevel >= 1.0) return Colors.green;
+    if (_energyLevel >= 0.5) return Colors.yellow;
+    return Colors.red;
   }
 
   @override
@@ -96,15 +117,48 @@ class _DigitalPetAppState extends State<DigitalPetApp> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              // Emoji Mood
-              Text(
-                moodEmoji,
-                style: TextStyle(fontSize: 48),
+              // Emoji + Energy Level Bar
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Emoji
+                    Text(
+                      moodEmoji,
+                      style: TextStyle(fontSize: 48),
+                    ),
+                    SizedBox(width: 16),
+                    // Energy Bar
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Energy',
+                            style: TextStyle(fontSize: 14),
+                          ),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: LinearProgressIndicator(
+                              value: _energyLevel,
+                              minHeight: 14,
+                              backgroundColor: Colors.grey[300],
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                _energyColor(),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
 
-              SizedBox(height: 8),
+              SizedBox(height: 16),
 
-              // Color filtered pet image
+              // Dog image with tint
               ColorFiltered(
                 colorFilter: ColorFilter.mode(
                   moodColor.withOpacity(0.6),
